@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RollReady — Accessible Wheelchair Activity & Commute Companion</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .table-wrapper {
+      overflow-x: auto;
+      margin-top: 1rem;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+    }
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    .comparison-table th,
+    .comparison-table td {
+      padding: 0.9rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .comparison-table th {
+      background: var(--bg);
+      font-weight: 700;
+    }
+    .comparison-table tr:last-child td {
+      border-bottom: none;
+    }
+    .row-triggered {
+      background: var(--caution-bg);
+    }
+    .row-danger {
+      background: var(--danger-bg);
+    }
+    .delta-over {
+      font-weight: 800;
+      color: var(--danger-text);
+    }
+    .delta-safe {
+      font-weight: 700;
+      color: var(--safe-text);
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <h1>RollReady</h1>
+        <p id="profile-subtitle" class="subtitle">Loading profile configuration...</p>
+      </div>
+
+      <div class="a11y-controls" role="group" aria-label="Display and Profile Controls">
+        <button type="button" id="toggle-prefs-btn" class="btn btn-secondary" aria-expanded="false" aria-controls="preferences-panel">
+          Change Preferences
+        </button>
+        <button type="button" id="toggle-contrast" class="btn btn-secondary" aria-pressed="false">
+          High Contrast: Off
+        </button>
+        <button type="button" id="toggle-text" class="btn btn-secondary" aria-pressed="false">
+          Large Text: Off
+        </button>
+        <button type="button" id="refresh-btn" class="btn btn-primary">
+          Refresh Live Data
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container" aria-busy="true">
+    <!-- Interactive config.json Preference Editor -->
+    <section id="preferences-panel" class="section-block card" hidden aria-labelledby="prefs-heading">
+      <div class="section-header">
+        <h2 id="prefs-heading">Personalize Thresholds (<code>config.json</code> Interface)</h2>
+        <span id="config-source-badge" class="badge">[FILE: config.json]</span>
+      </div>
+      <p class="meta-text">
+        Adjust personal thresholds below to reconfigure rules in real time, load a custom <code>config.json</code> file, or export your modified configuration.
+      </p>
+
+      <form id="preferences-form" class="simulator-form">
+        <label style="grid-column: 1 / -1;">
+          Profile Name
+          <input type="text" id="pref-profile-name" required />
+        </label>
+
+        <div id="pref-rules-container" style="grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;"></div>
+
+        <div class="simulator-actions">
+          <button type="submit" class="btn btn-primary">Apply Preferences</button>
+          <button type="button" id="export-config-btn" class="btn btn-secondary">Export config.json</button>
+          <label class="btn btn-secondary" style="display: inline-flex; align-items: center; cursor: pointer;">
+            Load config.json File
+            <input type="file" id="import-config-input" accept=".json,application/json" class="sr-only" />
+          </label>
+          <button type="button" id="reset-config-btn" class="btn btn-secondary">Reset to Disk Default</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Overall Readiness Banner -->
+    <section aria-labelledby="readiness-heading" class="status-section">
+      <h2 id="readiness-heading" class="sr-only">Pre-Departure Readiness Summary</h2>
+      <div id="readiness-banner" class="banner banner-neutral" role="status" aria-live="polite">
+        <span id="readiness-badge" class="badge">[LOADING]</span>
+        <div>
+          <strong id="readiness-title">Fetching live environmental data...</strong>
+          <p id="readiness-summary">Connecting to Open-Meteo telemetry and hourly forecast.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Actionable Pre-Departure Recommendations -->
+    <section aria-labelledby="recommendations-heading" class="section-block">
+      <div class="section-header">
+        <h2 id="recommendations-heading">Pre-Departure Action Plan</h2>
+        <span id="last-updated" class="meta-text"></span>
+      </div>
+      <div id="recommendations-list" class="recommendations-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- Dimension Comparison: Live vs. Preferred vs. Delta -->
+    <section aria-labelledby="comparison-heading" class="section-block">
+      <div class="section-header">
+        <h2 id="comparison-heading">Environmental Dimensions: Live vs. Preferred Thresholds</h2>
+        <span class="meta-text">Delta = Live Reading − Preferred Limit</span>
+      </div>
+      <div class="table-wrapper">
+        <table class="comparison-table" aria-describedby="comparison-heading">
+          <thead>
+            <tr>
+              <th scope="col">Chosen Dimension</th>
+              <th scope="col">Live / Simulated</th>
+              <th scope="col">Preferred Limit</th>
+              <th scope="col">Delta (&Delta;)</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Demo / Grading Simulator -->
+    <section aria-labelledby="simulator-heading" class="section-block simulator-box">
+      <details>
+        <summary id="simulator-heading">Demo Override: Simulate Weather & Forecast Shifts</summary>
+        <p class="meta-text">
+          Test how your active rules react to wind drag, rain, sun/UV, and commute timing shifts.
+        </p>
+        <form id="simulator-form" class="simulator-form">
+          <label>
+            Temperature (°C)
+            <input type="number" step="0.5" id="sim-temp" required />
+          </label>
+          <label>
+            Sun / UV Index
+            <input type="number" step="0.5" id="sim-uv" required />
+          </label>
+          <label>
+            Precipitation (mm)
+            <input type="number" step="0.1" id="sim-precip" required />
+          </label>
+          <label>
+            Wind Speed (km/h)
+            <input type="number" step="1" id="sim-wind" required />
+          </label>
+          <label>
+            PM2.5 (µg/m³)
+            <input type="number" step="1" id="sim-pm25" required />
+          </label>
+          <label>
+            3-Hour Forecast Trend
+            <select id="sim-trend" style="min-height: 44px; padding: 0.5rem; font-size: 1rem; border: 2px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text);">
+              <option value="steady">Steady Conditions</option>
+              <option value="improving">Improving Later (Triggers Delay Advice)</option>
+              <option value="worsening">Worsening Soon (Triggers Proceed Earlier Advice)</option>
+            </select>
+          </label>
+          <div class="simulator-actions">
+            <button type="submit" class="btn btn-primary">Apply Simulated Values</button>
+            <button type="button" id="reset-sim-btn" class="btn btn-secondary">Restore Live API Data</button>
+          </div>
+        </form>
+      </details>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

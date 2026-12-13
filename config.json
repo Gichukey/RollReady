@@ -1,0 +1,95 @@
+{
+  "profileName": "David — Outdoor Manual Wheelchair Commute & Activity",
+  "location": {
+    "city": "Nairobi",
+    "latitude": -1.2921,
+    "longitude": 36.8219
+  },
+  "accessibilityDefaults": {
+    "highContrast": false,
+    "largeText": false
+  },
+  "rules": [
+    {
+      "id": "heat_stress",
+      "metric": "temperature_2m",
+      "label": "Ambient Temperature",
+      "unit": "°C",
+      "operator": ">",
+      "threshold": 26,
+      "severity": "danger",
+      "title": "Thermoregulation & Heat Alert",
+      "advice": "Temperature exceeds your 26°C limit. Carry chilled water, wear breathable UV layers, and use shaded commute paths."
+    },
+    {
+      "id": "sunny_uv",
+      "metric": "uv_index",
+      "label": "Sun / UV Index",
+      "unit": "UV",
+      "operator": ">=",
+      "threshold": 6,
+      "severity": "caution",
+      "title": "High Sun & UV Exposure",
+      "advice": "Strong direct sunlight. Wear sunglasses, sunscreen, and a brimmed hat, and switch to tree-lined or building-shaded routes."
+    },
+    {
+      "id": "wet_rims",
+      "metric": "precipitation",
+      "label": "Precipitation",
+      "unit": "mm",
+      "operator": ">",
+      "threshold": 0.1,
+      "severity": "caution",
+      "title": "Rain & Slippery Push-Rims",
+      "advice": "Precipitation detected. Bring a wheelchair-mounted umbrella or poncho plus high-grip propulsion gloves, and switch to a covered, low-slope commute path."
+    },
+    {
+      "id": "headwind_load",
+      "metric": "wind_speed_10m",
+      "label": "Wind Drag",
+      "unit": "km/h",
+      "operator": ">",
+      "threshold": 18,
+      "severity": "caution",
+      "title": "High Wind Drag",
+      "advice": "Strong winds increase rolling resistance and shoulder strain. Reroute through sheltered urban streets rather than open corridors."
+    },
+    {
+      "id": "air_quality",
+      "metric": "pm2_5",
+      "label": "Air Quality (PM2.5)",
+      "unit": "µg/m³",
+      "operator": ">",
+      "threshold": 35,
+      "severity": "danger",
+      "title": "Elevated Particulate Matter",
+      "advice": "Ground-level PM2.5 exceeds your respiratory threshold. Avoid heavy traffic routes or move indoors."
+    },
+    {
+      "id": "delay_commute",
+      "metric": "delay_recommended",
+      "label": "Later Window Check",
+      "unit": "flag",
+      "operator": "==",
+      "threshold": 1,
+      "severity": "caution",
+      "title": "Timing Advice: Delay Commute",
+      "advice": "Current conditions breach your thresholds, but the 3-hour forecast shows calmer, cooler, or drier weather ahead. Delay departure if possible."
+    },
+    {
+      "id": "proceed_earlier",
+      "metric": "proceed_earlier_recommended",
+      "label": "Approaching Weather Shift",
+      "unit": "flag",
+      "operator": "==",
+      "threshold": 1,
+      "severity": "caution",
+      "title": "Timing Advice: Proceed Earlier",
+      "advice": "Conditions are currently within limits, but rain, high wind, or peak heat is forecast within the next 2 hours. Leave earlier to beat the weather shift."
+    }
+  ],
+  "allClear": {
+    "title": "Optimal Conditions for Departure",
+    "advice": "All live and near-term environmental indicators are within your configured personal thresholds. Standard gear recommended."
+  }
+}
