@@ -1,197 +1,794 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RollReady — Accessible Wheelchair Activity & Commute Companion</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>WhetherBot — Accessible Wheelchair Activity &amp; Commute Companion</title>
   <style>
-    .table-wrapper {
-      overflow-x: auto;
-      margin-top: 1rem;
-      background: var(--surface);
-      border: 2px solid var(--border);
-      border-radius: 10px;
+    :root {
+      --text: #0f172a;
+      --text-muted: #334155;
+      --border-dark: #45331d;
+      --card-glass: rgba(169, 184, 194, 0.82);
+      --surface: #f8fafc;
+      --table-row-border: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-text: #ffffff;
+      --focus-ring: #f59e0b;
+      --active-red: #dc2626;
+      --safe-text: #0f766e;
+      --danger-text: #dc2626;
+      --link-color: #0038a8;
+      --base-font-size: 16px;
     }
-    .comparison-table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
+
+    html[data-theme="dark"],
+    body.high-contrast {
+      --text: #f8fafc;
+      --text-muted: #e2e8f0;
+      --border-dark: #f8fafc;
+      --card-glass: #111418;
+      --surface: #0b0d10;
+      --table-row-border: #475569;
+      --primary: #fde047;
+      --primary-text: #090d16;
+      --focus-ring: #22d3ee;
+      --active-red: #ff6b6b;
+      --safe-text: #4ade80;
+      --danger-text: #ff6b6b;
+      --link-color: #67e8f9;
     }
-    .comparison-table th,
-    .comparison-table td {
-      padding: 0.9rem 1rem;
-      border-bottom: 1px solid var(--border);
+
+    body.large-text { --base-font-size: 19px; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: var(--base-font-size); }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
     }
-    .comparison-table th {
-      background: var(--bg);
-      font-weight: 700;
+
+    .page-backdrop {
+      min-height: 100vh;
+      background: linear-gradient(180deg, #b8c6d1 0%, #9ab0be 42%, #909e8f 76%, #7d8b79 100%);
+      padding: 1.5rem 1.25rem 2.5rem;
     }
-    .comparison-table tr:last-child td {
-      border-bottom: none;
+
+    html[data-theme="dark"] .page-backdrop,
+    body.high-contrast .page-backdrop {
+      background: #05070a;
     }
-    .row-triggered {
-      background: var(--caution-bg);
+
+    .app-shell {
+      max-width: 980px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
     }
-    .row-danger {
-      background: var(--danger-bg);
+
+    :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+    .drawer-backdrop[hidden], .menu-drawer[hidden], .simulator-panel[hidden] { display: none !important; }
+
+    a { color: var(--link-color); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
     }
-    .delta-over {
+
+    .brand-title {
+      margin: 0;
+      font-size: clamp(2.1rem, 5vw, 3.1rem);
       font-weight: 800;
-      color: var(--danger-text);
+      letter-spacing: -0.02em;
+      color: var(--text);
     }
-    .delta-safe {
-      font-weight: 700;
-      color: var(--safe-text);
+
+    .header-actions { display: flex; align-items: center; gap: 1rem; }
+
+    /* Sun / Moon Sliding Switch */
+    .theme-slider { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+    .theme-slider input {
+      position: absolute; opacity: 0; width: 112px; height: 48px; margin: 0; cursor: pointer; z-index: 5;
+    }
+    .theme-track {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      width: 112px;
+      height: 48px;
+      padding: 4px;
+      border-radius: 999px;
+      border: 2.5px solid #0f172a;
+      background: #ffffff;
+    }
+    .theme-thumb {
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 50px; height: 38px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+      z-index: 1;
+    }
+    .theme-slider input:checked + .theme-track { background: #111111; border-color: #ffffff; }
+    .theme-slider input:checked + .theme-track .theme-thumb { transform: translateX(52px); background: #fde047; }
+    .theme-icon { position: relative; z-index: 2; display: grid; place-items: center; color: #0f172a; }
+    .theme-slider input:checked + .theme-track .theme-icon-sun { color: #94a3b8; }
+    .theme-slider input:checked + .theme-track .theme-icon-moon { color: #090d16; }
+
+    /* Hamburger */
+    .hamburger-btn {
+      width: 52px; height: 48px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 2.5px solid var(--text);
+      border-radius: 10px;
+      display: flex; flex-direction: column; justify-content: center; gap: 6px;
+      padding: 0 10px; cursor: pointer;
+    }
+    html[data-theme="dark"] .hamburger-btn { background: #111418; border-color: #f8fafc; }
+    .hamburger-btn span { display: block; width: 100%; height: 4px; border-radius: 3px; background: var(--text); }
+
+    /* Drawer */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 80; }
+    .menu-drawer {
+      position: fixed; top: 1.25rem; right: 1.25rem;
+      width: min(460px, calc(100vw - 2.5rem));
+      max-height: calc(100vh - 2.5rem);
+      overflow-y: auto;
+      background: var(--surface);
+      color: var(--text);
+      border: 3px solid var(--border-dark);
+      border-radius: 12px;
+      padding: 1.25rem;
+      z-index: 100;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.35);
+    }
+    .drawer-header, .drawer-section-header, .table-header-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+    }
+    .drawer-header h2, .drawer-section-header h3 { margin: 0; }
+    .drawer-quick-actions, .prefs-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+    .drawer-divider { border: none; border-top: 1px solid var(--table-row-border); margin: 1rem 0; }
+
+    .prefs-form, .simulator-form { display: grid; gap: 0.85rem; margin-top: 0.75rem; }
+    .prefs-rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; }
+    .simulator-form { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+    .simulator-form .prefs-actions { grid-column: 1 / -1; }
+
+    label { display: flex; flex-direction: column; font-weight: 600; font-size: 0.88rem; gap: 0.3rem; }
+    input, select {
+      min-height: 42px; padding: 0.45rem 0.6rem; font-size: 0.95rem;
+      border: 2px solid var(--border-dark); border-radius: 6px;
+      background: #ffffff; color: #0f172a;
+    }
+    html[data-theme="dark"] input, html[data-theme="dark"] select { background: #111418; color: #f8fafc; }
+
+    .btn {
+      min-height: 42px; padding: 0.45rem 0.85rem; font-size: 0.9rem; font-weight: 700;
+      border-radius: 8px; cursor: pointer; border: 2px solid transparent;
+    }
+    .btn-primary { background: var(--primary); color: var(--primary-text); }
+    .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-dark); }
+    .file-label { display: inline-flex; align-items: center; }
+
+    /* Location Row */
+    .location-row {
+      display: flex; justify-content: center; align-items: center; gap: 1.25rem;
+      margin: 0.9rem 0 1.4rem;
+    }
+    .location-select {
+      min-width: 300px; max-width: 90vw; min-height: 48px; padding: 0.45rem 1.1rem;
+      font-size: 1.25rem; font-weight: 800; color: var(--text);
+      background: var(--card-glass); border: 3px solid var(--text); border-radius: 10px; cursor: pointer;
+    }
+
+    /* Main Grid */
+    .main-grid { display: grid; grid-template-columns: 225px minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+
+    .dimension-rail {
+      display: flex; flex-direction: column; gap: 0.65rem;
+      padding: 1rem 0.85rem;
+      background: var(--card-glass); border: 3px solid var(--border-dark); border-radius: 10px;
+    }
+    .dim-tile {
+      display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+      padding: 0.8rem 0.5rem; background: transparent;
+      border: 3px solid transparent; border-radius: 10px; cursor: pointer;
+    }
+    .dim-tile:hover { background: rgba(255, 255, 255, 0.25); }
+    .dim-tile.is-caution {
+      border-color: var(--active-red);
+      box-shadow: 0 0 0 2px #ffffff inset;
+      background: rgba(220, 38, 38, 0.14);
+    }
+    .dim-tile.is-selected:not(.is-caution) { border-color: var(--text); background: rgba(255, 255, 255, 0.28); }
+    .dim-tile.is-selected.is-caution { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+    .dim-label { font-size: 0.92rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
+    .dim-label-uv { color: #1e40af; }
+    .dim-label-aq { color: #166534; }
+    .dim-label-wind { color: #0284c7; }
+    .dim-label-precip { color: #0891b2; }
+    html[data-theme="dark"] .dim-label { color: #f8fafc; }
+    .caution-tag {
+      font-size: 0.68rem; font-weight: 900; padding: 0.12rem 0.4rem;
+      border-radius: 4px; background: var(--active-red); color: #ffffff;
+    }
+
+    /* Right Column */
+    .right-column { display: flex; flex-direction: column; gap: 1.15rem; min-width: 0; }
+    .alert-card {
+      background: var(--card-glass); border: 3px solid var(--border-dark);
+      border-radius: 10px; padding: 1.2rem 1.35rem;
+    }
+    .alert-top-row { display: flex; align-items: flex-start; gap: 0.9rem; }
+    .warning-icon { flex-shrink: 0; }
+    .alert-heading { margin: 0; font-size: 1.05rem; font-weight: 800; text-transform: uppercase; color: var(--text); }
+    .alert-subtext { margin: 0.2rem 0 0; font-size: 0.95rem; font-weight: 600; color: var(--text-muted); }
+
+    .featured-detail { margin-top: 1.1rem; }
+    .featured-detail h3 { margin: 0 0 0.25rem; font-size: 1.05rem; font-weight: 800; }
+    .featured-detail p { margin: 0.2rem 0; font-size: 0.95rem; font-weight: 600; }
+    .metric-inline { margin-top: 0.45rem; font-weight: 800; }
+    .metric-live-alert { color: var(--danger-text); }
+    .metric-live-safe { color: var(--safe-text); }
+
+    .simulator-trigger-row { margin-top: 1rem; text-align: center; }
+    .simulator-link {
+      background: transparent; border: none; color: var(--link-color);
+      font-size: 0.95rem; font-weight: 700; text-decoration: underline;
+      text-underline-offset: 4px; cursor: pointer; padding: 0.35rem 0.6rem;
+    }
+    .simulator-panel { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border-dark); }
+
+    /* Table */
+    .table-title { margin: 0; font-size: 1rem; font-weight: 800; color: var(--text); }
+    .meta-text { font-size: 0.85rem; color: var(--text-muted); }
+    .table-wrapper {
+      overflow-x: auto; margin-top: 0.5rem;
+      background: var(--surface); border: 2px solid var(--table-row-border); border-radius: 6px;
+    }
+    .comparison-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.84rem; }
+    .comparison-table th, .comparison-table td {
+      padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--table-row-border); color: var(--text);
+    }
+    .comparison-table tbody tr:last-child th, .comparison-table tbody tr:last-child td { border-bottom: none; }
+    .delta-over { font-weight: 800; color: var(--danger-text); }
+    .delta-safe { font-weight: 700; color: var(--safe-text); }
+    .badge {
+      display: inline-block; font-weight: 800; font-size: 0.74rem;
+      padding: 0.2rem 0.45rem; border-radius: 4px; border: 2px solid currentColor; white-space: nowrap;
+    }
+
+    @media (max-width: 780px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .dimension-rail { flex-direction: row; justify-content: space-around; flex-wrap: wrap; }
     }
   </style>
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-
-  <header class="app-header">
-    <div class="header-inner">
-      <div>
-        <h1>RollReady</h1>
-        <p id="profile-subtitle" class="subtitle">Loading profile configuration...</p>
-      </div>
-
-      <div class="a11y-controls" role="group" aria-label="Display and Profile Controls">
-        <button type="button" id="toggle-prefs-btn" class="btn btn-secondary" aria-expanded="false" aria-controls="preferences-panel">
-          Change Preferences
-        </button>
-        <button type="button" id="toggle-contrast" class="btn btn-secondary" aria-pressed="false">
-          High Contrast: Off
-        </button>
-        <button type="button" id="toggle-text" class="btn btn-secondary" aria-pressed="false">
-          Large Text: Off
-        </button>
-        <button type="button" id="refresh-btn" class="btn btn-primary">
-          Refresh Live Data
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main id="main-content" class="container" aria-busy="true">
-    <!-- Interactive config.json Preference Editor -->
-    <section id="preferences-panel" class="section-block card" hidden aria-labelledby="prefs-heading">
-      <div class="section-header">
-        <h2 id="prefs-heading">Personalize Thresholds (<code>config.json</code> Interface)</h2>
-        <span id="config-source-badge" class="badge">[FILE: config.json]</span>
-      </div>
-      <p class="meta-text">
-        Adjust personal thresholds below to reconfigure rules in real time, load a custom <code>config.json</code> file, or export your modified configuration.
-      </p>
-
-      <form id="preferences-form" class="simulator-form">
-        <label style="grid-column: 1 / -1;">
-          Profile Name
-          <input type="text" id="pref-profile-name" required />
-        </label>
-
-        <div id="pref-rules-container" style="grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;"></div>
-
-        <div class="simulator-actions">
-          <button type="submit" class="btn btn-primary">Apply Preferences</button>
-          <button type="button" id="export-config-btn" class="btn btn-secondary">Export config.json</button>
-          <label class="btn btn-secondary" style="display: inline-flex; align-items: center; cursor: pointer;">
-            Load config.json File
-            <input type="file" id="import-config-input" accept=".json,application/json" class="sr-only" />
+  <div class="page-backdrop">
+    <div class="app-shell">
+      <header class="app-header">
+        <h1 class="brand-title">WhetherBot</h1>
+        <div class="header-actions">
+          <label class="theme-slider" for="theme-toggle" title="Toggle Light / Dark High Contrast">
+            <input type="checkbox" id="theme-toggle" role="switch" aria-checked="false" aria-label="Toggle dark high-contrast mode" />
+            <span class="theme-track" aria-hidden="true">
+              <span class="theme-thumb"></span>
+              <span class="theme-icon theme-icon-sun">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l1.41 1.41"></path>
+                </svg>
+              </span>
+              <span class="theme-icon theme-icon-moon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+              </span>
+            </span>
           </label>
-          <button type="button" id="reset-config-btn" class="btn btn-secondary">Reset to Disk Default</button>
+          <button type="button" id="menu-btn" class="hamburger-btn" aria-expanded="false" aria-controls="menu-drawer" aria-label="Open menu and preferences">
+            <span></span><span></span><span></span>
+          </button>
         </div>
-      </form>
-    </section>
+      </header>
 
-    <!-- Overall Readiness Banner -->
-    <section aria-labelledby="readiness-heading" class="status-section">
-      <h2 id="readiness-heading" class="sr-only">Pre-Departure Readiness Summary</h2>
-      <div id="readiness-banner" class="banner banner-neutral" role="status" aria-live="polite">
-        <span id="readiness-badge" class="badge">[LOADING]</span>
-        <div>
-          <strong id="readiness-title">Fetching live environmental data...</strong>
-          <p id="readiness-summary">Connecting to Open-Meteo telemetry and hourly forecast.</p>
+      <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+      <aside id="menu-drawer" class="menu-drawer" hidden aria-label="Settings and Preferences Menu">
+        <div class="drawer-header">
+          <h2>Menu &amp; Preferences</h2>
+          <button type="button" id="close-menu-btn" class="btn btn-secondary">Close</button>
         </div>
-      </div>
-    </section>
-
-    <!-- Actionable Pre-Departure Recommendations -->
-    <section aria-labelledby="recommendations-heading" class="section-block">
-      <div class="section-header">
-        <h2 id="recommendations-heading">Pre-Departure Action Plan</h2>
-        <span id="last-updated" class="meta-text"></span>
-      </div>
-      <div id="recommendations-list" class="recommendations-grid" aria-live="polite"></div>
-    </section>
-
-    <!-- Dimension Comparison: Live vs. Preferred vs. Delta -->
-    <section aria-labelledby="comparison-heading" class="section-block">
-      <div class="section-header">
-        <h2 id="comparison-heading">Environmental Dimensions: Live vs. Preferred Thresholds</h2>
-        <span class="meta-text">Delta = Live Reading − Preferred Limit</span>
-      </div>
-      <div class="table-wrapper">
-        <table class="comparison-table" aria-describedby="comparison-heading">
-          <thead>
-            <tr>
-              <th scope="col">Chosen Dimension</th>
-              <th scope="col">Live / Simulated</th>
-              <th scope="col">Preferred Limit</th>
-              <th scope="col">Delta (&Delta;)</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody id="comparison-tbody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Demo / Grading Simulator -->
-    <section aria-labelledby="simulator-heading" class="section-block simulator-box">
-      <details>
-        <summary id="simulator-heading">Demo Override: Simulate Weather & Forecast Shifts</summary>
-        <p class="meta-text">
-          Test how your active rules react to wind drag, rain, sun/UV, and commute timing shifts.
-        </p>
-        <form id="simulator-form" class="simulator-form">
-          <label>
-            Temperature (°C)
-            <input type="number" step="0.5" id="sim-temp" required />
-          </label>
-          <label>
-            Sun / UV Index
-            <input type="number" step="0.5" id="sim-uv" required />
-          </label>
-          <label>
-            Precipitation (mm)
-            <input type="number" step="0.1" id="sim-precip" required />
-          </label>
-          <label>
-            Wind Speed (km/h)
-            <input type="number" step="1" id="sim-wind" required />
-          </label>
-          <label>
-            PM2.5 (µg/m³)
-            <input type="number" step="1" id="sim-pm25" required />
-          </label>
-          <label>
-            3-Hour Forecast Trend
-            <select id="sim-trend" style="min-height: 44px; padding: 0.5rem; font-size: 1rem; border: 2px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text);">
-              <option value="steady">Steady Conditions</option>
-              <option value="improving">Improving Later (Triggers Delay Advice)</option>
-              <option value="worsening">Worsening Soon (Triggers Proceed Earlier Advice)</option>
-            </select>
-          </label>
-          <div class="simulator-actions">
-            <button type="submit" class="btn btn-primary">Apply Simulated Values</button>
-            <button type="button" id="reset-sim-btn" class="btn btn-secondary">Restore Live API Data</button>
+        <p id="profile-subtitle" class="meta-text"></p>
+        <div class="drawer-quick-actions">
+          <button type="button" id="toggle-text" class="btn btn-secondary" aria-pressed="false">Large Text: Off</button>
+          <button type="button" id="refresh-btn" class="btn btn-primary">Refresh Live Data</button>
+        </div>
+        <hr class="drawer-divider" />
+        <div class="drawer-section-header">
+          <h3>Personalize Thresholds (<code>config.json</code>)</h3>
+          <span id="config-source-badge" class="badge">[DEFAULT]</span>
+        </div>
+        <form id="preferences-form" class="prefs-form">
+          <label>Profile Name <input type="text" id="pref-profile-name" required /></label>
+          <div id="pref-rules-container" class="prefs-rules-grid"></div>
+          <div class="prefs-actions">
+            <button type="submit" class="btn btn-primary">Apply Preferences</button>
+            <button type="button" id="export-config-btn" class="btn btn-secondary">Export config.json</button>
+            <label class="btn btn-secondary file-label">
+              Load config.json
+              <input type="file" id="import-config-input" accept=".json,application/json" class="sr-only" />
+            </label>
+            <button type="button" id="reset-config-btn" class="btn btn-secondary">Reset Default</button>
           </div>
         </form>
-      </details>
-    </section>
-  </main>
+        <hr class="drawer-divider" />
+        <p class="meta-text">Telemetry: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo API</a></p>
+      </aside>
 
-  <script src="app.js"></script>
+      <div class="location-row">
+        <svg viewBox="0 0 24 24" width="38" height="38" fill="none" aria-hidden="true">
+          <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.8"></path>
+          <circle cx="12" cy="11" r="2.5" fill="#ffffff"></circle>
+        </svg>
+        <label for="location-select" class="sr-only">Select capital city</label>
+        <select id="location-select" class="location-select"></select>
+      </div>
+
+      <main id="main-content" class="main-grid">
+        <nav class="dimension-rail" aria-label="Environmental Dimensions">
+          <button type="button" class="dim-tile" data-metric="uv_index" aria-pressed="false">
+            <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+              <circle cx="24" cy="24" r="9" fill="#1d4ed8"></circle>
+              <path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.5 10.5l4.2 4.2M33.3 33.3l4.2 4.2M10.5 37.5l4.2-4.2M33.3 14.7l4.2-4.2" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"></path>
+              <text x="24" y="28" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">UV</text>
+            </svg>
+            <span class="dim-label dim-label-uv">UV Exposure</span>
+            <span class="caution-tag" hidden>CAUTION</span>
+          </button>
+
+          <button type="button" class="dim-tile" data-metric="pm2_5" aria-pressed="false">
+            <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+              <circle cx="24" cy="24" r="18" fill="#22c55e" stroke="#15803d" stroke-width="2.5"></circle>
+              <path d="M12 29a12 12 0 0 1 24 0" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"></path>
+              <line x1="24" y1="29" x2="31" y2="19" stroke="#14532d" stroke-width="3" stroke-linecap="round"></line>
+              <circle cx="24" cy="29" r="3" fill="#14532d"></circle>
+            </svg>
+            <span class="dim-label dim-label-aq">Air Quality</span>
+            <span class="caution-tag" hidden>CAUTION</span>
+          </button>
+
+          <button type="button" class="dim-tile" data-metric="wind_speed_10m" aria-pressed="false">
+            <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+              <path d="M12 26h23a7 7 0 0 0 0-14 9 9 0 0 0-17-2.5A6.5 6.5 0 0 0 12 26z" fill="#2563eb"></path>
+              <path d="M10 32h22a3.5 3.5 0 1 0-3.5-3.5" fill="none" stroke="#1e3a8a" stroke-width="2.8" stroke-linecap="round"></path>
+              <path d="M14 38h18a3 3 0 1 1-3 3" fill="none" stroke="#1e3a8a" stroke-width="2.8" stroke-linecap="round"></path>
+            </svg>
+            <span class="dim-label dim-label-wind">Wind Speed</span>
+            <span class="caution-tag" hidden>CAUTION</span>
+          </button>
+
+          <button type="button" class="dim-tile" data-metric="precipitation" aria-pressed="false">
+            <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+              <path d="M12 27h24a7 7 0 0 0 0-14 9 9 0 0 0-17-2.5A6.5 6.5 0 0 0 12 27z" fill="#06b6d4"></path>
+              <path d="M24 24c0 0-8 9-8 14a8 8 0 0 0 16 0c0-5-8-14-8-14z" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"></path>
+              <text x="24" y="42" text-anchor="middle" fill="#854d0e" font-size="11" font-weight="800">%</text>
+            </svg>
+            <span class="dim-label dim-label-precip">Precipitation</span>
+            <span class="caution-tag" hidden>CAUTION</span>
+          </button>
+        </nav>
+
+        <div class="right-column">
+          <section class="alert-card" role="status" aria-live="polite">
+            <div class="alert-top-row">
+              <div id="status-icon" class="warning-icon" aria-hidden="true"></div>
+              <div>
+                <h2 id="readiness-title" class="alert-heading">Loading...</h2>
+                <p id="readiness-summary" class="alert-subtext"></p>
+              </div>
+            </div>
+            <div id="featured-dimension-detail" class="featured-detail"></div>
+            <div class="simulator-trigger-row">
+              <button type="button" id="toggle-sim-btn" class="simulator-link" aria-expanded="false" aria-controls="simulator-panel">
+                Demo Override: Simulate Weather &amp; Forecast Shifts
+              </button>
+            </div>
+            <div id="simulator-panel" class="simulator-panel" hidden>
+              <form id="simulator-form" class="simulator-form">
+                <label>Temperature (°C)<input type="number" step="0.5" id="sim-temp" required /></label>
+                <label>Sun / UV Index<input type="number" step="0.5" id="sim-uv" required /></label>
+                <label>Precipitation (mm)<input type="number" step="0.1" id="sim-precip" required /></label>
+                <label>Wind Speed (km/h)<input type="number" step="1" id="sim-wind" required /></label>
+                <label>PM2.5 (µg/m³)<input type="number" step="1" id="sim-pm25" required /></label>
+                <label>3-Hour Forecast Trend
+                  <select id="sim-trend">
+                    <option value="steady">Steady Conditions</option>
+                    <option value="improving">Improving Later (Delay Advice)</option>
+                    <option value="worsening">Worsening Soon (Proceed Earlier)</option>
+                  </select>
+                </label>
+                <div class="prefs-actions">
+                  <button type="submit" class="btn btn-primary">Apply Simulated Values</button>
+                  <button type="button" id="reset-sim-btn" class="btn btn-secondary">Restore Live API Data</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <section class="table-section">
+            <div class="table-header-row">
+              <h2 class="table-title">Environmental Dimensions: Live vs. Preferred Thresholds</h2>
+              <span id="last-updated" class="meta-text"></span>
+            </div>
+            <div class="table-wrapper">
+              <table class="comparison-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Chosen Dimension</th>
+                    <th scope="col">Live / Simulated</th>
+                    <th scope="col">Preferred Limit</th>
+                    <th scope="col">Delta (&Delta;)</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="comparison-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "whetherbot_singlefile_v1";
+
+      const CITIES = [
+        { name: "London", country: "United Kingdom", lat: 51.5072, lon: -0.1276 },
+        { name: "Nairobi", country: "Kenya", lat: -1.2921, lon: 36.8219 },
+        { name: "Abuja", country: "Nigeria", lat: 9.0765, lon: 7.3986 },
+        { name: "Accra", country: "Ghana", lat: 5.6037, lon: -0.187 },
+        { name: "Addis Ababa", country: "Ethiopia", lat: 9.03, lon: 38.74 },
+        { name: "Amsterdam", country: "Netherlands", lat: 52.3676, lon: 4.9041 },
+        { name: "Ankara", country: "Turkey", lat: 39.9334, lon: 32.8597 },
+        { name: "Athens", country: "Greece", lat: 37.9838, lon: 23.7275 },
+        { name: "Bangkok", country: "Thailand", lat: 13.7563, lon: 100.5018 },
+        { name: "Beijing", country: "China", lat: 39.9042, lon: 116.4074 },
+        { name: "Berlin", country: "Germany", lat: 52.52, lon: 13.405 },
+        { name: "Brasília", country: "Brazil", lat: -15.7975, lon: -47.8919 },
+        { name: "Cairo", country: "Egypt", lat: 30.0444, lon: 31.2357 },
+        { name: "Canberra", country: "Australia", lat: -35.2809, lon: 149.13 },
+        { name: "Copenhagen", country: "Denmark", lat: 55.6761, lon: 12.5683 },
+        { name: "Doha", country: "Qatar", lat: 25.2854, lon: 51.531 },
+        { name: "Dublin", country: "Ireland", lat: 53.3498, lon: -6.2603 },
+        { name: "Kampala", country: "Uganda", lat: 0.3476, lon: 32.5825 },
+        { name: "Kigali", country: "Rwanda", lat: -1.9441, lon: 30.0619 },
+        { name: "Lisbon", country: "Portugal", lat: 38.7223, lon: -9.1393 },
+        { name: "Madrid", country: "Spain", lat: 40.4168, lon: -3.7038 },
+        { name: "Mexico City", country: "Mexico", lat: 19.4326, lon: -99.1332 },
+        { name: "New Delhi", country: "India", lat: 28.6139, lon: 77.209 },
+        { name: "Oslo", country: "Norway", lat: 59.9139, lon: 10.7522 },
+        { name: "Ottawa", country: "Canada", lat: 45.4215, lon: -75.6972 },
+        { name: "Paris", country: "France", lat: 48.8566, lon: 2.3522 },
+        { name: "Pretoria", country: "South Africa", lat: -25.7479, lon: 28.2293 },
+        { name: "Riyadh", country: "Saudi Arabia", lat: 24.7136, lon: 46.6753 },
+        { name: "Rome", country: "Italy", lat: 41.9028, lon: 12.4964 },
+        { name: "Seoul", country: "South Korea", lat: 37.5665, lon: 126.978 },
+        { name: "Singapore", country: "Singapore", lat: 1.3521, lon: 103.8198 },
+        { name: "Stockholm", country: "Sweden", lat: 59.3293, lon: 18.0686 },
+        { name: "Tokyo", country: "Japan", lat: 35.6762, lon: 139.6503 },
+        { name: "Vienna", country: "Austria", lat: 48.2082, lon: 16.3738 },
+        { name: "Washington, D.C.", country: "USA", lat: 38.9072, lon: -77.0369 },
+        { name: "Wellington", country: "New Zealand", lat: -41.2865, lon: 174.7762 }
+      ];
+
+      const STATUS_ICONS = {
+        safe: '<svg viewBox="0 0 48 48" width="44" height="44"><circle cx="24" cy="24" r="20" fill="#16a34a" stroke="#14532d" stroke-width="2.5"></circle><path d="M14 24.5l7 7 13-14" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>',
+        caution: '<svg viewBox="0 0 48 48" width="44" height="44"><polygon points="24,4 45,42 3,42" fill="#f59e0b" stroke="#78350f" stroke-width="2.5" stroke-linejoin="round"></polygon><line x1="24" y1="16" x2="24" y2="29" stroke="#111827" stroke-width="4" stroke-linecap="round"></line><circle cx="24" cy="35.5" r="2.6" fill="#111827"></circle></svg>',
+        critical: '<svg viewBox="0 0 48 48" width="44" height="44"><polygon points="15,3 33,3 45,15 45,33 33,45 15,45 3,33 3,15" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5" stroke-linejoin="round"></polygon><line x1="24" y1="13" x2="24" y2="27" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"></line><circle cx="24" cy="35" r="2.8" fill="#ffffff"></circle></svg>'
+      };
+
+      const DEFAULT_CONFIG = {
+        profileName: "David — Manual Wheelchair Profile",
+        location: { city: "London", country: "United Kingdom", latitude: 51.5072, longitude: -0.1276 },
+        accessibilityDefaults: { highContrast: false, largeText: false },
+        allClear: { advice: "Conditions are within your configured personal thresholds." },
+        rules: [
+          { metric: "temperature_2m", label: "Ambient Temperature", title: "Thermal Load Alert", operator: ">", threshold: 26, unit: "°C", severity: "danger", advice: "High heat impairs thermoregulation; choose shaded routes and carry cooling supplies." },
+          { metric: "uv_index", label: "Sun / UV Index", title: "UV Exposure Advisory", operator: ">", threshold: 6, unit: "UV", severity: "caution", advice: "Use tree-lined corridors, SPF, and UV-protective eyewear." },
+          { metric: "precipitation", label: "Precipitation", title: "Push-Rim Traction Warning", operator: ">", threshold: 0.1, unit: "mm", severity: "danger", advice: "Wet aluminum push-rims reduce braking grip; use wheel gloves or delay." },
+          { metric: "wind_speed_10m", label: "Wind Drag", title: "High Wind Drag", operator: ">", threshold: 15, unit: "km/h", severity: "caution", advice: "Strong winds increase rolling resistance and shoulder strain. Reroute through sheltered streets." },
+          { metric: "pm2_5", label: "Air Quality (PM2.5)", title: "Particulate Exposure Alert", operator: ">", threshold: 25, unit: "µg/m³", severity: "danger", advice: "Avoid busy arterial roads; consider indoor or delayed activity." },
+          { metric: "delay_recommended", label: "Later Window Check", title: "Delay Departure Recommended", operator: "==", threshold: 1, unit: "flag", severity: "caution", advice: "Conditions are projected to improve within the next 3 hours." },
+          { metric: "proceed_earlier_recommended", label: "Approaching Weather Shift", title: "Proceed Earlier Recommended", operator: "==", threshold: 1, unit: "flag", severity: "caution", advice: "Conditions are currently acceptable but expected to worsen soon." }
+        ]
+      };
+
+      const OPS = { ">": (a, b) => a > b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, "<=": (a, b) => a <= b, "==": (a, b) => a === b };
+      const PREF_OP = { ">": "≤", ">=": "<", "<": "≥", "<=": ">", "==": "≠" };
+      const RANK = { danger: 3, caution: 2, safe: 1 };
+
+      let appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      let telemetry = { temperature_2m: 18, uv_index: 2, precipitation: 0, wind_speed_10m: 12, pm2_5: 10, delay_recommended: 0, proceed_earlier_recommended: 0 };
+      let activeMetric = null;
+      let userPinned = false;
+      let lastTriggered = [];
+
+      const $ = (id) => document.getElementById(id);
+
+      function applyTheme(isDark) {
+        document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+        document.body.classList.toggle("high-contrast", isDark);
+        $("theme-toggle").checked = isDark;
+        $("theme-toggle").setAttribute("aria-checked", String(isDark));
+        appConfig.accessibilityDefaults.highContrast = isDark;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); } catch (e) {}
+      }
+
+      function renderUI(data, label) {
+        const triggered = appConfig.rules
+          .filter((r) => typeof data[r.metric] === "number" && OPS[r.operator]?.(data[r.metric], r.threshold))
+          .sort((a, b) => (RANK[b.severity] || 0) - (RANK[a.severity] || 0));
+
+        lastTriggered = triggered;
+        if (!userPinned) activeMetric = triggered.length ? triggered[0].metric : null;
+
+        // Left rail red caution markers
+        const cautionSet = new Set(triggered.map((r) => r.metric));
+        document.querySelectorAll(".dim-tile").forEach((tile) => {
+          const m = tile.dataset.metric;
+          const isC = cautionSet.has(m);
+          const isS = m === activeMetric;
+          tile.classList.toggle("is-caution", isC);
+          tile.classList.toggle("is-selected", isS);
+          tile.setAttribute("aria-pressed", String(isS));
+          tile.querySelector(".caution-tag").hidden = !isC;
+        });
+
+        // Alert icon + heading
+        const critical = triggered.length > 2 || triggered.some((r) => r.severity === "danger");
+        if (triggered.length === 0) {
+          $("status-icon").innerHTML = STATUS_ICONS.safe;
+          $("readiness-title").textContent = "All Clear: Within Personal Thresholds";
+          $("readiness-summary").textContent = appConfig.allClear.advice;
+        } else if (critical) {
+          $("status-icon").innerHTML = STATUS_ICONS.critical;
+          $("readiness-title").textContent = `Critical Alert (${triggered.length} Active)`;
+          $("readiness-summary").textContent = "Commute-impacting conditions detected. Review the emergent alert below.";
+        } else {
+          $("status-icon").innerHTML = STATUS_ICONS.caution;
+          $("readiness-title").textContent = `Caution: ${triggered.length} Adjustment(s) Needed`;
+          $("readiness-summary").textContent = "Conditions require protective gear, a sheltered route, or a schedule shift.";
+        }
+
+        // Emergent or selected dimension message
+        const detail = $("featured-dimension-detail");
+        if (!activeMetric && triggered.length === 0) {
+          detail.innerHTML = "";
+        } else {
+          const r = appConfig.rules.find((x) => x.metric === activeMetric) || triggered[0] || appConfig.rules[0];
+          const v = data[r.metric];
+          const hit = typeof v === "number" && OPS[r.operator]?.(v, r.threshold);
+          if (r.unit === "flag") {
+            detail.innerHTML = `<h3>${r.title}</h3><p>${r.advice}</p><p class="metric-inline"><span class="${hit ? "metric-live-alert" : "metric-live-safe"}">Forecast: ${v === 1 ? "Shift Detected" : "No Shift"}</span></p>`;
+          } else {
+            const diff = Number((v - r.threshold).toFixed(1));
+            detail.innerHTML = `<h3>${r.title}</h3><p>${hit ? r.advice : r.label + " is currently within your threshold."}</p><p class="metric-inline"><span class="${hit ? "metric-live-alert" : "metric-live-safe"}">Live: ${v} ${r.unit}</span> | Preferred: ${PREF_OP[r.operator]} ${r.threshold} ${r.unit} | Delta: ${diff > 0 ? "+" : ""}${diff} ${r.unit}</p>`;
+          }
+        }
+
+        // Table
+        const tbody = $("comparison-tbody");
+        tbody.innerHTML = "";
+        appConfig.rules.forEach((r) => {
+          const v = data[r.metric];
+          const hit = typeof v === "number" && OPS[r.operator]?.(v, r.threshold);
+          const diff = r.unit === "flag" ? (v === 1 ? "+1 (Shift)" : "0 (Aligned)") : `${v - r.threshold > 0 ? "+" : ""}${Number((v - r.threshold).toFixed(1))} ${r.unit} ${hit ? "(Exceeded)" : "(Within limit)"}`;
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<th scope="row">${r.label}</th><td><strong>${r.unit === "flag" ? (v === 1 ? "Shift Detected" : "No Shift") : v + " " + r.unit}</strong></td><td>${r.unit === "flag" ? "No Shift (0)" : PREF_OP[r.operator] + " " + r.threshold + " " + r.unit}</td><td class="${hit ? "delta-over" : "delta-safe"}">${diff}</td><td><span class="badge">${hit ? "[" + r.severity.toUpperCase() + "]" : "[WITHIN LIMIT]"}</span></td>`;
+          tbody.appendChild(tr);
+        });
+
+        $("last-updated").textContent = `${label} • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      }
+
+      function populateSim(d) {
+        $("sim-temp").value = d.temperature_2m;
+        $("sim-uv").value = d.uv_index;
+        $("sim-precip").value = d.precipitation;
+        $("sim-wind").value = d.wind_speed_10m;
+        $("sim-pm25").value = d.pm2_5;
+        $("sim-trend").value = d.delay_recommended === 1 ? "improving" : d.proceed_earlier_recommended === 1 ? "worsening" : "steady";
+      }
+
+      function renderPrefs() {
+        $("pref-profile-name").value = appConfig.profileName;
+        const c = $("pref-rules-container");
+        c.innerHTML = "";
+        appConfig.rules.forEach((r, i) => {
+          if (r.unit === "flag") return;
+          const lbl = document.createElement("label");
+          lbl.innerHTML = `<span>${r.label} (${r.operator} ${r.unit})</span><input type="number" step="any" data-i="${i}" value="${r.threshold}" required />`;
+          c.appendChild(lbl);
+        });
+        $("profile-subtitle").textContent = `${appConfig.profileName} • ${appConfig.location.city}`;
+      }
+
+      async function fetchLive() {
+        const { latitude, longitude, city } = appConfig.location;
+        try {
+          const [wRes, aRes] = await Promise.allSettled([
+            fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,precipitation,wind_speed_10m,uv_index&hourly=temperature_2m,precipitation,wind_speed_10m,uv_index&forecast_hours=4&timezone=auto`),
+            fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latitude}&longitude=${longitude}&current=pm2_5&timezone=auto`)
+          ]);
+          if (wRes.status !== "fulfilled" || !wRes.value.ok) throw new Error("API error");
+          const w = await wRes.value.json();
+          let pm = 12;
+          if (aRes.status === "fulfilled" && aRes.value.ok) {
+            const a = await aRes.value.json();
+            if (typeof a?.current?.pm2_5 === "number") pm = a.current.pm2_5;
+          }
+          const cur = {
+            temperature_2m: typeof w?.current?.temperature_2m === "number" ? w.current.temperature_2m : 18,
+            uv_index: typeof w?.current?.uv_index === "number" ? w.current.uv_index : 2,
+            precipitation: typeof w?.current?.precipitation === "number" ? w.current.precipitation : 0,
+            wind_speed_10m: typeof w?.current?.wind_speed_10m === "number" ? w.current.wind_speed_10m : 12,
+            pm2_5: pm
+          };
+          telemetry = { ...cur, delay_recommended: 0, proceed_earlier_recommended: 0 };
+          populateSim(telemetry);
+          renderUI(telemetry, `Open-Meteo Live (${city})`);
+        } catch (e) {
+          populateSim(telemetry);
+          renderUI(telemetry, `Offline Fallback (${city})`);
+        }
+      }
+
+      // Populate Cities Dropdown
+      const sel = $("location-select");
+      CITIES.forEach((city, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = `${city.name} (${city.country})`;
+        sel.appendChild(opt);
+      });
+
+      // Load saved config if valid
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.rules) && parsed.location) {
+            appConfig = parsed;
+            $("config-source-badge").textContent = "[CUSTOMIZED]";
+          }
+        }
+      } catch (e) {}
+
+      // Initial Paint
+      applyTheme(Boolean(appConfig.accessibilityDefaults?.highContrast));
+      document.body.classList.toggle("large-text", Boolean(appConfig.accessibilityDefaults?.largeText));
+      renderPrefs();
+      populateSim(telemetry);
+      renderUI(telemetry, "Initial View");
+
+      // Event Wiring
+      $("theme-toggle").addEventListener("change", (e) => applyTheme(e.target.checked));
+      const setDrawer = (open) => {
+        $("menu-drawer").hidden = !open;
+        $("drawer-backdrop").hidden = !open;
+        $("menu-btn").setAttribute("aria-expanded", String(open));
+      };
+      $("menu-btn").addEventListener("click", () => setDrawer($("menu-drawer").hidden));
+      $("close-menu-btn").addEventListener("click", () => setDrawer(false));
+      $("drawer-backdrop").addEventListener("click", () => setDrawer(false));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
+
+      sel.addEventListener("change", (e) => {
+        userPinned = false;
+        const c = CITIES[Number(e.target.value)];
+        if (!c) return;
+        appConfig.location = { city: c.name, country: c.country, latitude: c.lat, longitude: c.lon };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); } catch (err) {}
+        renderPrefs();
+        fetchLive();
+      });
+
+      document.querySelectorAll(".dim-tile").forEach((tile) => {
+        tile.addEventListener("click", () => {
+          userPinned = true;
+          activeMetric = tile.dataset.metric;
+          renderUI(telemetry, $("last-updated").textContent.split(" • ")[0] || "Live");
+        });
+      });
+
+      $("toggle-text").addEventListener("click", () => {
+        const next = !document.body.classList.contains("large-text");
+        document.body.classList.toggle("large-text", next);
+        $("toggle-text").setAttribute("aria-pressed", String(next));
+        $("toggle-text").textContent = `Large Text: ${next ? "On" : "Off"}`;
+      });
+
+      $("refresh-btn").addEventListener("click", () => { userPinned = false; fetchLive(); });
+      $("toggle-sim-btn").addEventListener("click", (e) => {
+        const p = $("simulator-panel");
+        p.hidden = !p.hidden;
+        e.currentTarget.setAttribute("aria-expanded", String(!p.hidden));
+      });
+      $("simulator-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        userPinned = false;
+        const t = $("sim-trend").value;
+        telemetry = {
+          temperature_2m: parseFloat($("sim-temp").value),
+          uv_index: parseFloat($("sim-uv").value),
+          precipitation: parseFloat($("sim-precip").value),
+          wind_speed_10m: parseFloat($("sim-wind").value),
+          pm2_5: parseFloat($("sim-pm25").value),
+          delay_recommended: t === "improving" ? 1 : 0,
+          proceed_earlier_recommended: t === "worsening" ? 1 : 0
+        };
+        renderUI(telemetry, "Simulated Override");
+      });
+      $("reset-sim-btn").addEventListener("click", () => { userPinned = false; fetchLive(); });
+
+      $("preferences-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        appConfig.profileName = $("pref-profile-name").value.trim();
+        document.querySelectorAll("#pref-rules-container input[data-i]").forEach((inp) => {
+          appConfig.rules[Number(inp.dataset.i)].threshold = parseFloat(inp.value);
+        });
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); } catch (err) {}
+        $("config-source-badge").textContent = "[CUSTOMIZED]";
+        renderPrefs();
+        renderUI(telemetry, `Updated (${appConfig.location.city})`);
+        setDrawer(false);
+      });
+
+      $("export-config-btn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(appConfig, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "config.json"; a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      $("import-config-input").addEventListener("change", async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+          const parsed = JSON.parse(await f.text());
+          if (!parsed.rules || !parsed.location) throw new Error("Invalid JSON");
+          appConfig = parsed;
+          renderPrefs();
+          fetchLive();
+        } catch (err) { alert("Could not load JSON: " + err.message); }
+      });
+
+      $("reset-config-btn").addEventListener("click", () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+        appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+        $("config-source-badge").textContent = "[DEFAULT]";
+        applyTheme(false);
+        renderPrefs();
+        fetchLive();
+      });
+
+      fetchLive();
+    })();
+  </script>
 </body>
 </html>

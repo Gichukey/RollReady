@@ -1,41 +1,37 @@
-# RollReady — Accessible Outdoor Wheelchair Activity & Commute Companion
+# WhetherBot — Accessible Outdoor Wheelchair Activity & Commute Companion
 
-**RollReady** is a browser-based, accessibility-first prototype designed to help manual wheelchair users evaluate live environmental conditions against personal physiological thresholds before departing for a workout or commute.
+**WhetherBot** is a browser-based, accessibility-first prototype designed to help manual wheelchair users evaluate live environmental conditions against personal physiological thresholds before departing for a workout or commute.
 
-By integrating real-time weather and air quality telemetry from **Open-Meteo** with a decoupled **`config.json`** rule engine, the application translates raw meteorological metrics into actionable pre-departure gear, route, and schedule recommendations without requiring any code modifications.
+By integrating real-time weather and air quality telemetry from **Open-Meteo** with a decoupled **`config.json`** rule engine, the application translates raw meteorological metrics into actionable pre-departure gear, route, and schedule recommendations without requiring code modifications.
 
 ---
 
-## 1. Problem Context & User Personas
+## 1. Problem Context & Target Personas
 
 Standard weather apps report generic conditions tailored to able-bodied pedestrians, overlooking critical safety factors for manual wheelchair propulsion:
 * **Thermoregulation:** Spinal cord injuries frequently impair sweating below the lesion level, making moderate heat a high-risk safety issue.
-* **Push-Rim Traction:** Even light drizzle makes aluminum push-rims slippery and increases downhill braking distances.
+* **Push-Rim Traction:** Light drizzle makes aluminum push-rims slippery and increases downhill braking distances.
 * **Aerodynamic Drag:** Headwinds disproportionately fatigue upper-body muscles compared to walking.
 * **Ground-Level Air Quality:** Seated posture places users closer to vehicular exhaust during aerobic exertion.
 
 ### Target Personas
-1. **David (Primary — Everyday Wheelchair Athlete, 32):** Uses an active rigid-frame manual wheelchair (T6 SCI). Needs strict heat (`≤ 26°C`) and precipitation (`≤ 0.1 mm`) alerts, shaded/sheltered route adjustments, and **High Contrast Mode** for outdoor screen visibility.
-2. **Amina (Secondary — Caregiver & Co-Planner, 41):** Coordinates weekend outdoor sessions for her teenage son who uses a manual wheelchair and has mild exercise-induced asthma. Requires tighter particulate limits (`PM2.5 ≤ 25 µg/m³`), **Large Text Mode**, and clear go/delay/leave-earlier guidance.
+1. **David (Primary — Day-to-Day Manual Wheelchair User):** Active rigid-frame manual wheelchair user with a spinal cord injury. Needs strict heat (`≤ 26°C`) and precipitation (`≤ 0.1 mm`) alerts, shaded or sheltered route adjustments, delta visibility, and **High Contrast Mode** for outdoor screen readability.
+2. **Amina (Secondary — Caregiver & Weekend Co-Planner):** Coordinates weekend outdoor sessions for her teenage son who uses a wheelchair and has mild exercise-induced asthma. Needs tighter particulate (`PM2.5`) limits, **Large Text Mode**, and clear go, delay, or leave-earlier timing cues.
 
 ---
 
-## 2. Core Features
+## 2. Hi-Fi Landing Page & Core Features
 
-* **Live Telemetry & 3-Hour Forecast Integration (Open-Meteo):**
-  * Fetches `temperature_2m`, `uv_index`, `precipitation`, and `wind_speed_10m` via the Open-Meteo Forecast API, plus `pm2_5` via the Open-Meteo Air Quality API in parallel (`Promise.all`).
-  * Evaluates a 3-hour lookahead window to automatically recommend **delaying departure** (if current thresholds are breached but calmer conditions follow) or **proceeding earlier** (if conditions are currently safe but worsening soon).
-* **Zero-Code Reconfiguration via `config.json`:**
-  * All location coordinates, accessibility defaults, rule operators (`>`, `<`, `>=`, `<=`, `==`), thresholds, severity rankings, and advice templates live in `config.json`.
-  * Includes an in-browser **Change Preferences** drawer allowing users or evaluators to modify thresholds live, **Export** an updated `config.json`, **Load** a custom JSON profile from disk, or **Reset** to defaults.
-* **Dimension Comparison & Delta ($\Delta$) Analysis:**
-  * Displays a structured comparison table contrasting **Live Readings**, **Preferred Limits**, and the exact **Delta ($\Delta$)** (margin within limit vs. amount exceeded).
-* **Built-In Accessibility (WCAG 2.1 AA+):**
-  * Semantic HTML5 landmarks (`<header>`, `<main>`, `<section>`, `<table>`), skip-navigation link, visible `:focus-visible` outlines, and `48px` minimum touch targets.
-  * `role="status"` and `aria-live="polite"` regions announce status updates to screen readers.
-  * Non-color-dependent status badges (`[ALL CLEAR]`, `[CAUTION]`, `[HIGH ALERT]`) paired with one-click **High Contrast** and **Large Text (125%)** toggles.
-* **Interactive Weather & Forecast Simulator:**
-  * Collapsible demo override panel to test wind drag, rain, high UV, and forecast timing shifts on demand.
+The landing page follows the Hi-Fi layout specification:
+* **Top Header Bar:** Bold **WhetherBot** wordmark, a **Sun / Moon Light–Dark (High Contrast)** pill toggle, and a **Hamburger Menu (`≡`)** opening the slide-out drawer for **Change Preferences (`config.json`)**, **Large Text**, **Refresh Live Data**, **Export/Import JSON**, and **Reset to Disk Default**.
+* **Location Selector Row:** Map-pin indicator paired with a location dropdown (e.g., **London**, **Nairobi**) that updates coordinates and re-fetches Open-Meteo data.
+* **Two-Column Workspace:**
+  * **Left Rail (Interactive Dimension Selector):** Vertical tiles for **UV Exposure**, **Air Quality**, **Wind Speed**, and **Precipitation**. Selecting a tile highlights it (red focus frame in default light mode) and surfaces its guidance inside the alert card.
+  * **Right Column:**
+    * **Alert & Action Card:** Warning indicator, summary status, featured dimension guidance with inline `Live | Preferred | Delta`, and the expandable **Demo Override: Simulate Weather & Forecast Shifts** trigger.
+    * **Comparison Table:** Contrasts every configured dimension's **Live / Simulated** reading, **Preferred Limit**, **Delta ($\Delta$)**, and status badge.
+* **3-Hour Forecast Lookahead:** Fetches `temperature_2m`, `uv_index`, `precipitation`, and `wind_speed_10m` (plus `pm2_5` from Open-Meteo Air Quality in parallel) to flag **delaying departure** or **proceeding earlier**.
+* **Accessibility (WCAG 2.1 AA+):** Semantic landmarks, skip link, `:focus-visible` outlines, `role="status"` / `aria-live="polite"` regions, and non-color-dependent status badges.
 
 ---
 
@@ -43,10 +39,10 @@ Standard weather apps report generic conditions tailored to able-bodied pedestri
 
 ```text
 accessible-wheelchair-tracker/
-├── index.html      # Semantic UI, ARIA live regions, comparison table, and simulator
-├── styles.css      # Responsive layout, High Contrast theme, and scalable typography
-├── app.js          # Generic rule-evaluation engine and Open-Meteo API client
-├── config.json     # User thresholds, location coordinates, and advice templates
+├── index.html      # Hi-Fi layout, left dimension rail, alert card, table, drawer, simulator
+├── styles.css      # Glassmorphic backdrop, high-contrast dark theme, large-text scaling
+├── app.js          # Open-Meteo client, 3h lookahead, rule engine, localStorage/JSON I/O
+├── config.json     # User thresholds, location coordinates, accessibility defaults, advice
 └── README.md       # Project documentation and setup guide
 ```
 
@@ -54,34 +50,26 @@ accessible-wheelchair-tracker/
 
 ## 4. How to Run Locally
 
-Because the application uses `fetch('./config.json')`, it must be served over HTTP rather than opened directly via `file://` (to comply with browser CORS policies).
+Because the application fetches `./config.json`, serve it over HTTP rather than opening `index.html` via `file://`:
 
-1. Open a terminal in the `accessible-wheelchair-tracker/` directory.
-2. Start a lightweight local server using Python (or VS Code Live Server):
+1. Open a terminal inside the project folder.
+2. Start a local server:
    ```bash
    python3 -m http.server 8000
    ```
-3. Navigate to **`http://localhost:8000`** in your browser.
+3. Open **`http://localhost:8000`** in your browser.
 
 ---
 
 ## 5. Demonstrating Zero-Code Reconfiguration
 
-You can verify that system behavior is controlled entirely by `config.json` in two ways:
-
-### Method A: Direct File Edit
-1. Open `config.json` in any text editor.
-2. Modify `"profileName"`, lower a `"threshold"` (e.g., change `temperature_2m` from `26` to `18`), set `"highContrast": true`, or add a new rule object to the `"rules"` array.
-3. Reload `http://localhost:8000` — the UI, comparison table, and recommendations update automatically with zero changes to `app.js`.
-
-### Method B: In-App Preferences Interface
-1. Click **Change Preferences** in the top navigation bar.
-2. Adjust any threshold and click **Apply Preferences** to see immediate rule re-evaluation against live API data.
-3. Click **Export `config.json`** to download the newly generated JSON configuration file, or use **Load `config.json` File** to switch between different user profiles.
+* **In-App Drawer (Recommended for Demos):** Open the **Hamburger Menu (`≡`)**, edit the profile name or rule thresholds under **Personalize Thresholds (`config.json`)**, and click **Apply Preferences**. Changes persist in `localStorage` (`whetherbot_custom_config_v2`) and can be exported via **Export `config.json`**, loaded from disk via **Load `config.json`**, or cleared via **Reset Default**.
+* **Direct File Edit:** Update `config.json` on disk (with no `localStorage` override active, or after clicking **Reset Default**) and reload the page to confirm zero-code reconfiguration.
+* **Weather & Forecast Override:** Expand **Demo Override: Simulate Weather & Forecast Shifts** inside the alert card to test thresholds and timing flags on demand.
 
 ---
 
 ## 6. External APIs Used
 
-* **Open-Meteo Weather Forecast API** (No API key required): `https://api.open-meteo.com/v1/forecast`
-* **Open-Meteo Air Quality API** (No API key required): `https://air-quality-api.open-meteo.com/v1/air-quality`
+* **Open-Meteo Weather Forecast API** (no API key required): `https://api.open-meteo.com/v1/forecast`
+* **Open-Meteo Air Quality API** (no API key required): `https://air-quality-api.open-meteo.com/v1/air-quality`
